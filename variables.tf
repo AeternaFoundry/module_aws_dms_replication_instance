@@ -26,26 +26,30 @@ Optional:
         - key_cache_secret_iam_arn (required)
         - key_cache_secret_id (required)
         - krb5_file_contents (required)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - update (optional)
 EOT
 
   type = map(object({
     replication_instance_class   = string
     replication_instance_id      = string
-    tags                         = optional(map(string))
-    replication_subnet_group_id  = optional(string)
-    region                       = optional(string)
-    publicly_accessible          = optional(bool)
-    preferred_maintenance_window = optional(string)
-    network_type                 = optional(string)
-    multi_az                     = optional(bool)
-    kms_key_arn                  = optional(string)
-    engine_version               = optional(string)
-    dns_name_servers             = optional(string)
-    availability_zone            = optional(string)
-    auto_minor_version_upgrade   = optional(bool)
-    apply_immediately            = optional(bool)
-    allow_major_version_upgrade  = optional(bool)
     allocated_storage            = optional(number)
+    allow_major_version_upgrade  = optional(bool)
+    apply_immediately            = optional(bool)
+    auto_minor_version_upgrade   = optional(bool)
+    availability_zone            = optional(string)
+    dns_name_servers             = optional(string)
+    engine_version               = optional(string)
+    kms_key_arn                  = optional(string)
+    multi_az                     = optional(bool)
+    network_type                 = optional(string)
+    preferred_maintenance_window = optional(string)
+    publicly_accessible          = optional(bool)
+    region                       = optional(string)
+    replication_subnet_group_id  = optional(string)
+    tags                         = optional(map(string))
     tags_all                     = optional(map(string))
     vpc_security_group_ids       = optional(set(string))
     kerberos_authentication_settings = optional(object({
@@ -53,7 +57,20 @@ EOT
       key_cache_secret_id      = string
       krb5_file_contents       = string
     }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      update = optional(string)
+    }))
   }))
-  # Note: 6 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  validation {
+    condition = alltrue([
+      for k, v in var.dms_replication_instances : (
+        v.network_type == null || (contains(["DUAL", "IPV4"], v.network_type))
+      )
+    ])
+    error_message = "must be one of: \"DUAL\", \"IPV4\""
+  }
+  # Note: 5 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
